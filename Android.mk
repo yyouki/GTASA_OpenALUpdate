@@ -29,7 +29,7 @@ LOCAL_SRC_FILES += openal-soft/core/mixer/mixer_neon.cpp \
                    openal-soft/alc/backends/null.cpp \
                    openal-soft/alc/backends/oboe.cpp \
                    openal-soft/alc/backends/loopback.cpp
-                   
+
 LOCAL_SRC_FILES += \
     openal-soft/core/ambdec.cpp \
     openal-soft/core/ambidefs.cpp \
@@ -63,7 +63,17 @@ LOCAL_SRC_FILES += \
 # Just a main mod thingies
 LOCAL_SRC_FILES += main.cpp mod/logger.cpp mod/config.cpp
 
-LOCAL_CFLAGS += -O2 -mfloat-abi=softfp -DNDEBUG -std=c++17 -fexceptions -DRESTRICT=__restrict__ -mfpu=neon -DAL_LIBTYPE_STATIC -DAL_ALEXT_PROTOTYPES
+# ARMv7 needs explicit soft-float ABI and NEON flags. AArch64 has NEON
+# built into the architecture and rejects the ARMv7-only compiler options.
+ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
+    LOCAL_CFLAGS += -mfloat-abi=softfp -mfpu=neon
+else ifeq ($(TARGET_ARCH_ABI),arm64-v8a)
+    # No ARMv7-specific flags are valid for AArch64.
+else
+    $(error Unsupported Android ABI: $(TARGET_ARCH_ABI))
+endif
+
+LOCAL_CFLAGS += -O2 -DNDEBUG -std=c++17 -fexceptions -DRESTRICT=__restrict__ -DAL_LIBTYPE_STATIC -DAL_ALEXT_PROTOTYPES
 LOCAL_C_INCLUDES += $(LOCAL_PATH)/openal-soft $(LOCAL_PATH)/openal-soft/include $(LOCAL_PATH)/openal-soft/common $(LOCAL_PATH)/oboe/include $(LOCAL_PATH)/oboe/src
 LOCAL_LDLIBS += -llog -lOpenSLES
 include $(BUILD_SHARED_LIBRARY)
